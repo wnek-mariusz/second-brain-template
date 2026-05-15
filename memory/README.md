@@ -1,22 +1,40 @@
 # memory/
 
-Cross-agent persistent memory. This directory is initially empty.
+Personal knowledge wiki, owned by the `memory` subagent.
 
-When and how it gets populated depends on the harness you use Claude Code with. Two common patterns:
+This directory implements Andrej Karpathy's [LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f): instead of re-deriving knowledge from raw documents on every query (classic RAG), the LLM incrementally builds and maintains a structured, interlinked wiki that compiles knowledge once and keeps it current.
 
-1. **Harness-managed memory.** Some Claude Code harnesses (including the default Claude.ai setup) maintain a per-project memory directory elsewhere on disk and surface it as instructions in every conversation. In that case, this folder can stay empty — the memory lives outside the repo.
+You curate sources and ask questions. The `memory` agent does all the bookkeeping — summarizing, cross-referencing, filing, flagging contradictions, linting.
 
-2. **In-repo memory.** If you want memory checked into the repo so it travels with the project, write memory files here (e.g. `user-profile.md`, `feedback-tone.md`, `project-deadlines.md`) and reference them from `CLAUDE.md` or from individual agent definitions.
+## Layout
 
-## Suggested memory types
+```
+memory/
+├── raw/        # Your curated sources (immutable; the agent reads, never writes)
+├── pages/      # LLM-maintained wiki pages
+│   ├── sources/    # One page per ingested source
+│   ├── entities/   # People, organizations, places, products, projects
+│   ├── concepts/   # Ideas, frameworks, theories, methods
+│   └── synthesis/  # Cross-cutting analyses, comparisons, theses
+├── index.md    # Catalog of all wiki pages (the agent's "search engine" at small scale)
+└── log.md      # Append-only chronological record of every ingest, query, lint
+```
 
-- **user** — who the user is, role, expertise, communication preferences.
-- **feedback** — corrections and validated approaches; rules with **Why:** and **How to apply:** lines so future sessions can judge edge cases.
-- **project** — facts about ongoing work that aren't derivable from the code or git history.
-- **reference** — pointers to external systems (Linear, Grafana, Slack channels).
+`raw/`, `pages/`, `index.md`, `log.md` are created on first use — they don't have to exist before you start.
 
-## What NOT to store here
+## How to use it
 
-- Anything derivable from reading the current project state.
-- Anything already documented in `CLAUDE.md` or in subagent definitions.
-- Ephemeral task state.
+1. **Drop a source** into `memory/raw/` — an article, a clipped web page, a PDF, a transcript, a markdown file of your notes.
+2. **Ask the router to process it**, e.g. *"ingest the article I just added to memory/raw/"*.
+3. The `memory` agent reads it end to end, discusses takeaways with you, writes a source page, updates relevant entity and concept pages, refreshes the index, appends to the log. A single source might touch 10-15 pages.
+4. **Query the wiki** later: *"what do I know about X?"*, *"how does Y connect to Z?"*, *"compare the takes on T from my last three reads"*. Answers come from `pages/`. If the wiki has gaps, the agent falls back to raw sources **and fills the gap** before finishing.
+5. **Lint periodically**: *"lint the wiki"* — the agent surfaces contradictions, orphans, dangling refs, stale claims.
+
+## Pairing with Obsidian (optional)
+
+The wiki is just markdown with Obsidian-style `[[wiki-links]]`. Open `memory/` as an Obsidian vault and you get backlinks, graph view, and Dataview queries over page frontmatter for free. The LLM writes; you browse.
+
+## Boundaries
+
+- `memory/raw/` is **immutable**. The agent reads only. Treat the raw collection as your source of truth.
+- `data/finance/` and `data/career/` are owned by other agents. If a source has cross-cutting implications (a finance book, an article about a target company), the memory agent files the wiki page and notifies the relevant domain agent via `agent-inbox/`.

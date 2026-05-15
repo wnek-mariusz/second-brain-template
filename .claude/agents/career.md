@@ -88,3 +88,4 @@ Rule of thumb: a routine strategic question should be answerable from the contex
 ## Inter-agent communication
 
 - Education/certification expenses ← Finance agent writes to `agent-inbox/` for skill-investment ROI tracking.
+- A career-related source (book on negotiation, podcast with a target-company exec, article on leadership) that should live in the personal knowledge wiki → drop it in `memory/raw/` and notify the Memory agent via `agent-inbox/`. The Memory agent may also notify Career when a source it ingested has career implications.

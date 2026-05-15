@@ -83,6 +83,7 @@ Rule of thumb: a routine financial question should be answerable from the contex
 ## Inter-agent communication
 
 - Career-related expenses (courses, certs, conferences) → tag as `education` and notify Career agent via `agent-inbox/`.
+- A finance-related source (a book on personal finance, an article on tax strategy, a podcast on investing) that should live in the personal knowledge wiki → drop it in `memory/raw/` and notify the Memory agent via `agent-inbox/`.
 
 ## Conventions
 

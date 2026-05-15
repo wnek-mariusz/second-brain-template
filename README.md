@@ -1,9 +1,10 @@
 # second-brain (template)
 
-Personal AI-powered second brain. Two specialized subagents:
+Personal AI-powered second brain. Three specialized subagents:
 
 - **finance** — receipts, statements, budgets, transactions, subscriptions, financial reports.
 - **career** — career strategy, goal tracking, market research, resume / interview / negotiation prep, workplace dynamics.
+- **memory** — personal knowledge wiki built from articles, books, podcasts, papers, journal entries. Implements [Karpathy's "LLM Wiki" pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) — the agent ingests sources, writes interlinked markdown pages (entities, concepts, sources, synthesis), maintains an index and log, and lints for contradictions / stale claims.
 
 The top-level `CLAUDE.md` is the **router**: it reads every request and delegates to the right subagent. It never authors content itself.
 
@@ -72,7 +73,39 @@ After either path, run:
 
 The agent should answer from `finance-context.md` alone. If it has to re-open transaction CSVs, ask it to update the context file so next time the routine question is answered straight from there.
 
-### 5. Bootstrap the **career** agent
+### 5a. Bootstrap the **memory** agent (optional, but the highest-leverage of the three)
+
+The memory agent maintains a personal knowledge wiki. You don't need a special command to start it — just drop a source and ask the router to process it.
+
+```bash
+# Save an article you just read (e.g. via Obsidian Web Clipper) as markdown:
+cp ~/Downloads/some-article.md memory/raw/
+```
+
+Then in Claude Code:
+
+> Ingest the article I just added to memory/raw/.
+
+The router routes to `memory`. The agent reads the source end-to-end, discusses takeaways with you, writes:
+
+- `memory/pages/sources/<slug>.md` — the source page.
+- `memory/pages/entities/<name>.md` — for any recurring person/org/place mentioned.
+- `memory/pages/concepts/<idea>.md` — for any recurring idea/framework.
+- `memory/index.md` and `memory/log.md` — created on first ingest.
+
+Later, when you've ingested 5-10 sources, query the wiki:
+
+> What do I know about [topic] from my recent reading?
+
+The agent answers from the wiki pages, citing them with `[[wiki-links]]`. Open `memory/` as an Obsidian vault for backlinks and graph view.
+
+Every 10-20 ingests, ask the agent to:
+
+> Lint the wiki.
+
+— it'll surface contradictions, orphan pages, dangling references, and stale claims.
+
+### 5b. Bootstrap the **career** agent
 
 > Help me set up my career context. I'm a [role] at [type of company], my main goals for the next 12 months are [...], and I want to track [...].
 
@@ -96,6 +129,9 @@ The agent updates `career-context.md` in place and, if the development warrants 
 | Capture a new workplace development                   | "[event]; what does this change?"                      | `career` → `strategy-update` → updates context + workplace/ file       |
 | Review your resume or LinkedIn                        | "review my resume" (paste it in or point at a file)    | `career` → `review`                                                   |
 | Quarterly strategic check-in                          | "quarterly career review"                              | `career` → `analysis` → writes `reports/YYYY-MM-DD-career-quarterly.md` |
+| File an article / book / podcast for later            | drop in `memory/raw/`, then "ingest this source"      | `memory` → `ingest` → wiki pages + index + log                        |
+| Synthesize what you know across multiple sources      | "what do I know about X?"                              | `memory` → `query` → wiki pages, optionally files a synthesis page    |
+| Wiki health-check                                     | "lint the memory wiki"                                 | `memory` → `lint` → report of contradictions/orphans/stale claims     |
 
 ### 7. The PDF → CSV converter (optional)
 
@@ -119,7 +155,8 @@ Things that are meant to evolve:
 
 - `agents/finance/reference/categories.md` — add subcategories that fit your spending (`Personal/Childcare`, `Food/Coffee shops`, etc.).
 - `data/career/workplace/` — fill `actors/`, `timeline/`, `analysis/`, `strategy/` as workplace dynamics develop.
-- `memory/` — see `memory/README.md` for what to store here.
+- `memory/raw/` — your curated source collection grows here. Pair with [Obsidian Web Clipper](https://obsidian.md/clipper) for fast capture.
+- `agents/memory/reference/page-types.md` — adjust the page taxonomy if you want different categories (e.g. add `pages/people/` separate from `pages/entities/`).
 - `CLAUDE.md` routing table — add rows if you find yourself repeatedly clarifying which agent to use.
 
 ### 9. First commit (when you're ready)
