@@ -1,0 +1,18 @@
+# Sensitive financial data
+data/finance/raw/
+*.bank
+*.ofx
+*.qfx
+
+# Credentials and secrets
+.env
+*.key
+*.pem
+credentials.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary processing files
+inbox/.processing/
